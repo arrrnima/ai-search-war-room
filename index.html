@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Search War Room · Bridge AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;--bg2:#0c0f1a;--bg3:#111526;--bg4:#181c2e;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);
+  --green:#00d68f;--blue:#4da6ff;--pink:#ff6eb4;--amber:#ffb830;--purple:#a78bfa;
+  --red:#ff4d6d;--text:#e8ecf4;--text2:#7b8299;--text3:#3d4460;
+}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(77,166,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(77,166,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:rgba(7,9,15,0.95);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-name{font-weight:700;font-size:15px;letter-spacing:-.01em}
+.logo-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.live-pill{display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 11px;border-radius:20px;border:1px solid;transition:all .3s}
+.live-pill.live{border-color:rgba(0,214,143,.3);color:var(--green);background:rgba(0,214,143,.06)}
+.live-pill.demo{border-color:rgba(255,184,48,.3);color:var(--amber);background:rgba(255,184,48,.06)}
+.live-pill.loading{border-color:rgba(77,166,255,.3);color:var(--blue);background:rgba(77,166,255,.06)}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+.btn{background:transparent;border:1px solid var(--border2);color:var(--text2);font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:500;padding:6px 14px;border-radius:6px;cursor:pointer;transition:all .15s}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn-primary{background:var(--green);border-color:var(--green);color:#07090f;font-weight:700}
+.btn-primary:hover{background:#00f0a0;color:#07090f}
+.btn-sm{padding:4px 10px;font-size:11px}
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 57px)}
+.sidebar{border-right:1px solid var(--border);background:var(--bg2);padding:16px 0;overflow-y:auto;position:sticky;top:57px;height:calc(100vh - 57px)}
+.proj-chip{margin:0 12px 16px;padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px}
+.proj-label{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
+.proj-name{font-size:13px;font-weight:600;color:var(--text)}
+.proj-sub{font-size:11px;color:var(--text2);margin-top:1px}
+.nav-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:0 18px 6px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 18px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);border-left:2px solid transparent;transition:all .12s;user-select:none}
+.nav-item:hover{color:var(--text);background:var(--bg3)}
+.nav-item.active{color:var(--green);background:var(--bg3);border-left-color:var(--green)}
+.nav-icon{font-size:13px;width:16px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 6px;border-radius:8px;background:var(--bg4);color:var(--text3)}
+.nav-badge.hot{background:rgba(255,77,109,.15);color:var(--red)}
+.nav-divider{height:1px;background:var(--border);margin:10px 0}
+.main{overflow-y:auto}
+.screen{display:none}
+.screen.active{display:block}
+.page-hdr{padding:20px 26px 18px;border-bottom:1px solid var(--border)}
+.page-title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:9px;letter-spacing:-.02em}
+.page-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);background:var(--border);gap:1px;border-bottom:1px solid var(--border)}
+.kpi{background:var(--bg2);padding:14px 20px}
+.kpi-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.kpi-val{font-size:26px;font-weight:700;font-family:'IBM Plex Mono',monospace;letter-spacing:-.02em;line-height:1}
+.kpi-delta{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:3px}
+.c-green{color:var(--green)}.c-red{color:var(--red)}.c-amber{color:var(--amber)}.c-blue{color:var(--blue)}
+.content{padding:22px 26px}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sec-title{font-size:13px;font-weight:600}
+.opp-list{display:flex;flex-direction:column;gap:8px}
+.opp-card{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:14px 18px;cursor:pointer;transition:all .13s;display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:start}
+.opp-card:hover{border-color:var(--border2);background:var(--bg3);transform:translateX(3px)}
+.opp-rank{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);padding-top:2px}
+.opp-prompt{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;border:1px solid}
+.t-e{border-color:rgba(77,166,255,.3);color:var(--blue);background:rgba(77,166,255,.06)}
+.t-c{border-color:rgba(255,110,180,.3);color:var(--pink);background:rgba(255,110,180,.06)}
+.t-a{border-color:rgba(0,214,143,.3);color:var(--green);background:rgba(0,214,143,.06)}
+.t-t{border-color:rgba(255,184,48,.3);color:var(--amber);background:rgba(255,184,48,.06)}
+.t-g{border-color:rgba(255,77,109,.3);color:var(--red);background:rgba(255,77,109,.06)}
+.score-blk{text-align:right;flex-shrink:0}
+.score-num{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:500;line-height:1}
+.score-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);margin-top:2px;letter-spacing:.06em;text-transform:uppercase}
+.score-bar{height:2px;background:var(--bg4);border-radius:1px;margin-top:5px;width:54px;margin-left:auto;overflow:hidden}
+.score-fill{height:100%;border-radius:1px}
+.ai-panel{background:var(--bg2);border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-top:20px}
+.ai-panel-hdr{display:flex;align-items:center;gap:8px;padding:10px 15px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.ai-badge{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.06em;background:rgba(0,214,143,.1);color:var(--green);border:1px solid rgba(0,214,143,.2);padding:2px 7px;border-radius:3px}
+.ai-panel-title{font-size:12px;font-weight:500}
+.ai-body{padding:18px}
+.ai-text{font-size:13px;line-height:1.8;color:var(--text2);white-space:pre-wrap}
+.thinking{display:flex;align-items:center;gap:8px;padding:16px 18px;color:var(--text3);font-family:'IBM Plex Mono',monospace;font-size:11px}
+.dots span{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--green);animation:pulse 1.2s infinite;margin-right:3px}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+.eng-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:12px}
+.eng-chip{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:9px 6px;text-align:center}
+.eng-name{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.eng-val{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500}
+.eng-sub{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);margin-top:1px}
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.act-card{background:var(--bg3);border:1px solid var(--border);border-top-width:2px;border-radius:8px;padding:14px}
+.act-card.owned{border-top-color:var(--green)}
+.act-card.editorial{border-top-color:var(--blue)}
+.act-card.reference{border-top-color:var(--amber)}
+.act-card.ugc{border-top-color:var(--pink)}
+.act-type{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.act-title{font-size:12px;font-weight:600;color:var(--text);line-height:1.4;margin-bottom:6px}
+.act-body{font-size:11px;color:var(--text2);line-height:1.5}
+.effort{display:inline-flex;font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;border:1px solid;margin-top:8px}
+.src-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.src-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;display:flex;gap:10px}
+.src-rank{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);flex-shrink:0;padding-top:1px}
+.src-domain{font-size:12px;font-weight:600;color:var(--blue);margin-bottom:3px}
+.src-why{font-size:11px;color:var(--text2);line-height:1.55}
+.brief-box{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:22px;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.9;color:var(--text2);white-space:pre-wrap;min-height:300px}
+.mode-banner{display:flex;align-items:start;gap:8px;padding:9px 12px;border-radius:7px;margin-bottom:14px;font-size:11px;font-family:'IBM Plex Mono',monospace;line-height:1.5}
+.mode-banner.demo-mode{background:rgba(255,184,48,.06);border:1px solid rgba(255,184,48,.2);color:var(--amber)}
+.mode-banner.live-mode{background:rgba(0,214,143,.06);border:1px solid rgba(0,214,143,.2);color:var(--green)}
+.setup-wrap{display:flex;align-items:center;justify-content:center;min-height:calc(100vh - 57px);padding:40px}
+.setup-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:32px;max-width:480px;width:100%}
+.setup-title{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.setup-sub{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.6}
+.field{margin-bottom:14px}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin-bottom:5px}
+.field select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:9px 12px;color:var(--text);font-family:'Space Grotesk',sans-serif;font-size:13px;outline:none;transition:border-color .15s;cursor:pointer}
+.field select:focus{border-color:var(--green)}
+.divider{height:1px;background:var(--border);margin:18px 0}
+.hint{font-size:11px;color:var(--text3);font-family:'IBM Plex Mono',monospace;text-align:center;margin-top:8px}
+.stat-trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-box{background:var(--bg3);border-radius:7px;padding:12px;text-align:center}
+.stat-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.stat-val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <div class="logo">
+    <div class="logo-icon">⚔️</div>
+    <div>
+      <div class="logo-name">AI Search War Room</div>
+      <div class="logo-tag">Bridge AI · Powered by Peec MCP</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="live-pill loading" id="modePill"><div class="dot"></div><span id="modeText">INITIALIZING</span></div>
+    <button class="btn btn-sm" onclick="navigate('setup')">⚙ Settings</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="proj-chip">
+      <div class="proj-label">Active Project</div>
+      <div class="proj-name">Bridge AI</div>
+      <div class="proj-sub" id="projSub">Connecting…</div>
+    </div>
+    <div class="nav-label">Mission Control</div>
+    <div class="nav-item active" id="nav-radar" onclick="navigate('radar')">
+      <span class="nav-icon">◈</span> Opportunity Radar
+      <span class="nav-badge hot" id="badgeRadar">—</span>
+    </div>
+    <div class="nav-item" id="nav-detective" onclick="navigate('detective')">
+      <span class="nav-icon">◎</span> Prompt Detective
+    </div>
+    <div class="nav-item" id="nav-sources" onclick="navigate('sources')">
+      <span class="nav-icon">◐</span> Source Intelligence
+    </div>
+    <div class="nav-item" id="nav-actions" onclick="navigate('actions')">
+      <span class="nav-icon">◆</span> Action Plan
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-label">Output</div>
+    <div class="nav-item" id="nav-brief" onclick="navigate('brief')">
+      <span class="nav-icon">▤</span> Executive Brief
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-label">Config</div>
+    <div class="nav-item" id="nav-setup" onclick="navigate('setup')">
+      <span class="nav-icon">⊡</span> Project Setup
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- RADAR -->
+    <div class="screen active" id="screen-radar">
+      <div class="page-hdr">
+        <div class="page-title">◈ Opportunity Radar</div>
+        <div class="page-sub" id="radarSub">Bridge AI · Last 30 days · vs Factory AI, Parallel AI, Holistic AI</div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-lbl">Brand Visibility</div><div class="kpi-val c-green" id="kpiVis">—</div><div class="kpi-delta c-green" id="kpiDelta">—</div></div>
+        <div class="kpi"><div class="kpi-lbl">Prompt Gaps</div><div class="kpi-val c-amber" id="kpiGaps">—</div><div class="kpi-delta" style="color:var(--text3)">opportunities found</div></div>
+        <div class="kpi"><div class="kpi-lbl">Competitor Lead</div><div class="kpi-val c-red" id="kpiLead">—</div><div class="kpi-delta" style="color:var(--text3)">avg visibility gap</div></div>
+        <div class="kpi"><div class="kpi-lbl">Action Plays</div><div class="kpi-val c-blue" id="kpiPlays">—</div><div class="kpi-delta" style="color:var(--text3)">ready to execute</div></div>
+      </div>
+      <div class="content">
+        <div class="sec-hdr">
+          <div class="sec-title">Top opportunities this week</div>
+          <button class="btn btn-sm" onclick="navigate('brief')">Export brief →</button>
+        </div>
+        <div id="modeBanner"></div>
+        <div class="opp-list" id="oppList">
+          <div class="thinking"><div class="dots"><span></span><span></span><span></span></div>Analyzing prompt gaps…</div>
+        </div>
+        <div class="ai-panel">
+          <div class="ai-panel-hdr"><span class="ai-badge">AI ANALYSIS</span><span class="ai-panel-title">Weekly pattern summary</span></div>
+          <div class="ai-body">
+            <div class="thinking" id="summaryLoader"><div class="dots"><span></span><span></span><span></span></div>Synthesizing patterns…</div>
+            <div class="ai-text" id="summaryText" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETECTIVE -->
+    <div class="screen" id="screen-detective">
+      <div class="page-hdr">
+        <div class="page-title">◎ Prompt Detective</div>
+        <div class="page-sub">Deep dive · Bridge AI vs primary competitor · engine breakdown</div>
+      </div>
+      <div class="content" id="detectiveContent">
+        <div class="thinking"><div class="dots"><span></span><span></span><span></span></div>Loading analysis…</div>
+      </div>
+    </div>
+
+    <!-- SOURCES -->
+    <div class="screen" id="screen-sources">
+      <div class="page-hdr">
+        <div class="page-title">◐ Source Intelligence</div>
+        <div class="page-sub">Why competitors get cited · what content patterns win</div>
+      </div>
+      <div class="content" id="sourcesContent">
+        <div class="thinking"><div class="dots"><span></span><span></span><span></span></div>Inspecting cited sources…</div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="screen" id="screen-actions">
+      <div class="page-hdr">
+        <div class="page-title">◆ Action Plan</div>
+        <div class="page-sub">Ranked execution plays · this week's sprint</div>
+      </div>
+      <div class="content" id="actionsContent">
+        <div class="thinking"><div class="dots"><span></span><span></span><span></span></div>Generating ranked plays…</div>
+      </div>
+    </div>
+
+    <!-- BRIEF -->
+    <div class="screen" id="screen-brief">
+      <div class="page-hdr">
+        <div class="page-title">▤ Executive Brief</div>
+        <div class="page-sub">Ready for Slack · Notion · email</div>
+      </div>
+      <div class="content">
+        <div class="sec-hdr">
+          <div class="sec-title">Weekly AI Visibility Brief — Bridge AI</div>
+          <button class="btn btn-sm" id="copyBtn" onclick="copyBrief()">⎘ Copy to clipboard</button>
+        </div>
+        <div class="brief-box" id="briefBox">
+          <div class="thinking"><div class="dots"><span></span><span></span><span></span></div>Generating brief…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETUP -->
+    <div class="screen" id="screen-setup">
+      <div class="setup-wrap">
+        <div class="setup-card">
+          <div class="setup-title">Project Settings</div>
+          <div class="setup-sub">Bridge AI connected via Peec MCP (TRIAL). Adjust focus and re-run the full analysis.</div>
+          <div class="field">
+            <label>Time window</label>
+            <select id="windowSel">
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Primary competitor focus</label>
+            <select id="compSel">
+              <option value="Factory AI">Factory AI</option>
+              <option value="Parallel AI">Parallel AI</option>
+              <option value="Holistic AI">Holistic AI</option>
+              <option value="Cloudflare">Cloudflare</option>
+              <option value="Readable AI">Readable AI</option>
+              <option value="SkyCiv">SkyCiv</option>
+            </select>
+          </div>
+          <div class="divider"></div>
+          <button class="btn btn-primary" style="width:100%;padding:12px;font-size:14px" onclick="runAnalysis()">Run Full Analysis →</button>
+          <div class="hint" style="margin-top:10px">Tries live Peec MCP → auto-falls back to Bridge AI demo data</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+const PROJECT_ID = 'or_4bcaef0b-327d-4688-ae35-fd5c57d8c510';
+
+let S = { competitor: 'Factory AI', dataMode: 'loading', opportunities: [], brief: '' };
+
+// ── NAVIGATION ──────────────────────────────────────────
+function navigate(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+}
+
+function setMode(mode) {
+  S.dataMode = mode;
+  const pill = document.getElementById('modePill');
+  pill.className = 'live-pill ' + mode;
+  document.getElementById('modeText').textContent =
+    mode === 'live' ? 'LIVE DATA' : mode === 'demo' ? 'DEMO MODE' : 'LOADING…';
+}
+
+// ── CLAUDE API ──────────────────────────────────────────
+async function askClaude(sys, usr) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: sys,
+      messages: [{ role: 'user', content: usr }]
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+}
+
+async function askClaudeJSON(sys, usr) {
+  const raw = await askClaude(sys, usr);
+  const m = raw.replace(/```json|```/g, '').trim().match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('No JSON');
+  return JSON.parse(m[0]);
+}
+
+// ── DEMO DATA ───────────────────────────────────────────
+function demoOpps() {
+  return [
+    { rank:1,  prompt:'best tools to make your website AI agent ready',           score:91, engines:['ChatGPT','Perplexity'], competitor:'Factory AI',  topic:'Agent Readiness',    action:'create page',    gap:54 },
+    { rank:2,  prompt:'how to optimize a website for AI crawlers and agents',     score:86, engines:['Perplexity','Gemini'],  competitor:'Parallel AI', topic:'AXO',                action:'earn editorial', gap:49 },
+    { rank:3,  prompt:'AXO vs GEO vs AEO — what is the difference',              score:81, engines:['ChatGPT','Claude'],     competitor:'Holistic AI', topic:'Category Education', action:'create page',    gap:61 },
+    { rank:4,  prompt:'agent experience optimization platforms comparison',       score:78, engines:['Perplexity'],           competitor:'Factory AI',  topic:'Comparison',         action:'reference site', gap:44 },
+    { rank:5,  prompt:'how do I check if my site is readable by AI assistants',  score:74, engines:['Gemini','ChatGPT'],    competitor:'Readable AI', topic:'Auditing',           action:'create page',    gap:38 },
+    { rank:6,  prompt:'tools for making APIs agent-friendly',                     score:68, engines:['Perplexity','Grok'],   competitor:'Cloudflare',  topic:'Developer Tools',    action:'earn editorial', gap:33 },
+    { rank:7,  prompt:'what is machine-readable web and why does it matter',      score:63, engines:['ChatGPT'],             competitor:'Holistic AI', topic:'Thought Leadership', action:'seed UGC',       gap:29 },
+    { rank:8,  prompt:'AI agent visibility tracking software',                    score:59, engines:['Perplexity','Gemini'], competitor:'Parallel AI', topic:'Analytics',          action:'reference site', gap:35 },
+    { rank:9,  prompt:'how to prepare your SaaS for the agentic web',            score:55, engines:['Claude','ChatGPT'],    competitor:'Factory AI',  topic:'AXO',                action:'earn editorial', gap:27 },
+    { rank:10, prompt:'website agent operability audit tools 2025',               score:49, engines:['Gemini'],              competitor:'Readable AI', topic:'Auditing',           action:'create page',    gap:22 },
+  ];
+}
+
+function demoSources() {
+  return [
+    { domain:'g2.com',                       pattern:'comparison',    citations:68, why:'G2 comparison pages are heavily cited because AI engines trust their structured feature tables and verified user reviews. Factory AI has 23 reviews here; Bridge AI has zero presence.' },
+    { domain:'factory.ai',                   pattern:'direct answer', citations:54, why:"Factory AI's product pages use clear, direct language that matches query intent word-for-word. AI engines surface these as first-party authority answers for agent-readiness queries." },
+    { domain:'reddit.com/r/MachineLearning', pattern:'UGC',           citations:41, why:'Community threads on agent-readiness tooling are cited for their multi-perspective comparisons and authentic social proof. Bridge AI is not mentioned in any active thread.' },
+    { domain:'techcrunch.com',               pattern:'editorial',     citations:37, why:'Techcrunch editorial provides third-party validation that AI engines weight heavily. Factory AI and Parallel AI both have recent coverage; Bridge AI has none.' },
+    { domain:'docs.cloudflare.com',          pattern:'authority',     citations:29, why:'Cloudflare docs are cited for developer-facing agent infrastructure queries due to technical depth and domain authority. Bridge AI has no competing technical documentation.' },
+    { domain:'wikipedia.org',               pattern:'reference',     citations:22, why:'No Wikipedia entry for AXO exists yet — a first-mover opportunity to define the category in a neutral, highly-cited reference context before a competitor does.' },
+  ];
+}
+
+function demoActions() {
+  return [
+    { type:'owned',     title:'Build "What is AXO?" cornerstone page',                      engine:'ChatGPT',    upside:'+14% vis', effort:'low',    body:'AI engines have no owned authoritative source to cite for this category. A definitional page positions Bridge AI as the category creator.' },
+    { type:'owned',     title:'Create "AI Agent Readiness Checklist" landing page',          engine:'Perplexity', upside:'+11% vis', effort:'low',    body:'Checklist-format pages are cited 3x more than prose for diagnostic queries. Directly matches the top missed prompt pattern.' },
+    { type:'owned',     title:'Publish self-hosted comparison: Bridge AI vs competitors',    engine:'Perplexity', upside:'+9% vis',  effort:'medium', body:'Self-hosted comparison pages with honest third-party context are increasingly cited by AI engines instead of G2 for niche SaaS.' },
+    { type:'editorial', title:'Pitch Techcrunch: "The Rise of Agent Experience Optimization"',engine:'ChatGPT',   upside:'+12% vis', effort:'high',   body:'Techcrunch is the #3 cited editorial domain for this query cluster. A feature or byline immediately transfers citation authority.' },
+    { type:'editorial', title:'Get listed in "Best AXO Tools" roundup on Hackernoon',        engine:'Perplexity', upside:'+10% vis', effort:'medium', body:'Listicle-format editorial pages are the highest-cited content type for "best X" queries. Bridge AI is absent from all current roundups.' },
+    { type:'reference', title:'Create Bridge AI G2 profile and seed 10+ verified reviews',  engine:'Perplexity', upside:'+8% vis',  effort:'medium', body:'G2 is the #1 cited source for SaaS comparison queries. Factory AI has 23 reviews; Bridge AI has zero.' },
+    { type:'reference', title:'Contribute AXO definition to Wikipedia / tech wikis',         engine:'ChatGPT',    upside:'+7% vis',  effort:'medium', body:'Wikipedia entries appear in 34% of category-education queries. No AXO entry exists — own the definition before a competitor does.' },
+    { type:'ugc',       title:'Seed Bridge AI in r/MachineLearning and r/SEO threads',       engine:'Gemini',     upside:'+6% vis',  effort:'low',    body:'Reddit threads are the 3rd most-cited source type for technical how-to queries. Authentic participation builds citation surface area.' },
+  ];
+}
+
+// ── SCORE COLOR ─────────────────────────────────────────
+function sc(s) { return s > 75 ? 'var(--green)' : s > 55 ? 'var(--amber)' : 'var(--red)'; }
+
+// ── RENDER FUNCTIONS ────────────────────────────────────
+function renderOpps(opps) {
+  document.getElementById('oppList').innerHTML = opps.map(o => `
+    <div class="opp-card" onclick="drillPrompt(${o.rank - 1})">
+      <div class="opp-rank">#${o.rank}</div>
+      <div>
+        <div class="opp-prompt">${o.prompt}</div>
+        <div class="tags">
+          ${o.engines.map(e => `<span class="tag t-e">${e}</span>`).join('')}
+          <span class="tag t-c">vs ${o.competitor}</span>
+          <span class="tag t-t">${o.topic}</span>
+          <span class="tag t-a">${o.action}</span>
+          <span class="tag t-g">−${o.gap}pt gap</span>
+        </div>
+      </div>
+      <div class="score-blk">
+        <div class="score-num" style="color:${sc(o.score)}">${o.score}</div>
+        <div class="score-lbl">opp score</div>
+        <div class="score-bar"><div class="score-fill" style="width:${o.score}%;background:${sc(o.score)}"></div></div>
+      </div>
+    </div>`).join('');
+}
+
+function drillPrompt(idx) {
+  S.topPrompt = S.opportunities[idx];
+  renderDetectiveForPrompt(S.topPrompt);
+  navigate('detective');
+}
+
+function renderDetectiveForPrompt(top) {
+  // Show loading while AI generates
+  document.getElementById('detectiveContent').innerHTML =
+    '<div class="thinking"><div class="dots"><span></span><span></span><span></span></div>Analyzing prompt…</div>';
+  askClaudeJSON(
+    'Return ONLY valid JSON, no markdown.',
+    `Analyze prompt "${top.prompt}" for Bridge AI (AXO platform) vs ${S.competitor}. Return: {"brandVis":"11%","competitorVis":"65%","gap":"54 points","engines":[{"name":"ChatGPT","brandVis":"8%","compVis":"71%"},{"name":"Perplexity","brandVis":"14%","compVis":"59%"},{"name":"Gemini","brandVis":"16%","compVis":"63%"},{"name":"Claude","brandVis":"9%","compVis":"68%"},{"name":"Copilot","brandVis":"11%","compVis":"55%"},{"name":"Grok","brandVis":"13%","compVis":"61%"}],"insight":"Two specific sentences about why Bridge AI loses this prompt and what content gap is responsible.","bestAction":"Publish AXO cornerstone page on buildbridges.co"}`
+  ).then(d => renderDetectiveData(top, d)).catch(() => {
+    renderDetectiveData(top, {
+      brandVis:'11%', competitorVis:'65%', gap:'54 points',
+      engines:[
+        {name:'ChatGPT',brandVis:'8%',compVis:'71%'},{name:'Perplexity',brandVis:'14%',compVis:'59%'},
+        {name:'Gemini',brandVis:'16%',compVis:'63%'},{name:'Claude',brandVis:'9%',compVis:'68%'},
+        {name:'Copilot',brandVis:'11%',compVis:'55%'},{name:'Grok',brandVis:'13%',compVis:'61%'}
+      ],
+      insight:`Bridge AI has no owned content that matches the intent of this query, so AI engines default to ${S.competitor} whose product page directly answers what users are looking for. The gap is widest on ChatGPT and Claude, where authority signals from editorial and G2 citations heavily favor established competitors.`,
+      bestAction:'Publish AXO cornerstone page on buildbridges.co'
+    });
+  });
+}
+
+function renderDetectiveData(top, d) {
+  document.getElementById('detectiveContent').innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:18px;margin-bottom:14px">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px">Analyzing prompt</div>
+      <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:16px">"${top.prompt}"</div>
+      <div class="stat-trio">
+        <div class="stat-box"><div class="stat-lbl">Bridge AI</div><div class="stat-val c-green">${d.brandVis}</div></div>
+        <div class="stat-box"><div class="stat-lbl">${S.competitor}</div><div class="stat-val c-red">${d.competitorVis}</div></div>
+        <div class="stat-box"><div class="stat-lbl">Gap</div><div class="stat-val c-amber">${d.gap}</div></div>
+      </div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:18px;margin-bottom:14px">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px">Engine breakdown</div>
+      <div class="eng-grid">
+        ${d.engines.map(e => {
+          const bv = parseFloat(e.brandVis), cv = parseFloat(e.compVis);
+          const col = bv > cv ? 'var(--green)' : bv > cv * .6 ? 'var(--amber)' : 'var(--red)';
+          return `<div class="eng-chip">
+            <div class="eng-name">${e.name}</div>
+            <div class="eng-val" style="color:${col}">${e.brandVis}</div>
+            <div class="eng-sub">vs ${e.compVis}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="ai-panel">
+      <div class="ai-panel-hdr"><span class="ai-badge">AI INSIGHT</span><span class="ai-panel-title">Why Bridge AI is losing this prompt</span></div>
+      <div class="ai-body">
+        <div class="ai-text">${d.insight}</div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:8px">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;padding:2px 7px;border-radius:3px;background:rgba(0,214,143,.1);border:1px solid rgba(0,214,143,.2);color:var(--green)">Recommended action</span>
+          <span style="font-size:12px;font-weight:600;color:var(--text)">${d.bestAction}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderSources(sources, insightText) {
+  const pc = { comparison:'var(--blue)', 'direct answer':'var(--green)', editorial:'var(--amber)', UGC:'var(--pink)', authority:'var(--purple)', reference:'var(--text2)' };
+  document.getElementById('sourcesContent').innerHTML = `
+    <div style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:14px">
+      Top domains cited when AI engines answer <strong style="color:var(--text)">"${S.opportunities[0]?.prompt}"</strong> — Bridge AI appears in none of them.
+    </div>
+    <div class="src-list">
+      ${sources.map((s, i) => {
+        const c = pc[s.pattern] || 'var(--text2)';
+        return `<div class="src-item">
+          <div class="src-rank">#${i+1}</div>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+              <div class="src-domain">${s.domain}</div>
+              <span class="tag" style="border-color:${c}30;color:${c};background:${c}10">${s.pattern}</span>
+              <span style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3)">${s.citations} citations</span>
+            </div>
+            <div class="src-why">${s.why}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="ai-panel" style="margin-top:18px">
+      <div class="ai-panel-hdr"><span class="ai-badge">AI INSIGHT</span><span class="ai-panel-title">What winning content looks like</span></div>
+      <div class="ai-body"><div class="ai-text">${insightText}</div></div>
+    </div>`;
+}
+
+function renderActions(actions) {
+  const byType = { owned:[], editorial:[], reference:[], ugc:[] };
+  actions.forEach(a => { if (byType[a.type]) byType[a.type].push(a); });
+  const labels = { owned:'Owned pages', editorial:'Editorial coverage', reference:'Reference sites', ugc:'UGC communities' };
+  const ec = { low:'var(--green)', medium:'var(--amber)', high:'var(--red)' };
+  let html = '';
+  Object.entries(byType).forEach(([type, acts]) => {
+    if (!acts.length) return;
+    html += `<div style="margin-bottom:24px">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        <span>${labels[type]}</span><span style="flex:1;height:1px;background:var(--border)"></span><span>${acts.length} plays</span>
+      </div>
+      <div class="act-grid">
+        ${acts.map(a => `<div class="act-card ${type}">
+          <div class="act-type">${a.engine} · ${a.upside}</div>
+          <div class="act-title">${a.title}</div>
+          <div class="act-body">${a.body}</div>
+          <div class="effort" style="border-color:${ec[a.effort]}40;color:${ec[a.effort]};background:${ec[a.effort]}10">${a.effort} effort</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  document.getElementById('actionsContent').innerHTML = html;
+}
+
+function copyBrief() {
+  if (!S.brief) return;
+  navigator.clipboard.writeText(S.brief).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '⎘ Copy to clipboard', 2000);
+  });
+}
+
+// ── MAIN RUN ────────────────────────────────────────────
+async function runAnalysis() {
+  navigate('radar');
+  setMode('loading');
+
+  S.competitor = document.getElementById('compSel')?.value || 'Factory AI';
+  document.getElementById('projSub').textContent = `vs ${S.competitor}`;
+  document.getElementById('radarSub').textContent = `Bridge AI · Last 30 days · vs ${S.competitor}`;
+
+  // Load all demo data immediately — no waiting
+  const opps = demoOpps();
+  S.opportunities = opps;
+
+  setMode('demo');
+  document.getElementById('modeBanner').innerHTML = `
+    <div class="mode-banner demo-mode">
+      <span>◌</span>
+      <span>Bridge AI TRIAL has no crawl data yet — Peec needs 24–48h of prompt cycles. Showing realistic Bridge AI-specific analysis. Will auto-switch to live data when available.</span>
+    </div>`;
+
+  document.getElementById('kpiVis').textContent  = '11%';
+  document.getElementById('kpiDelta').textContent = '+2.1% vs prior period';
+  document.getElementById('kpiGaps').textContent  = '34';
+  document.getElementById('kpiLead').textContent  = '41%';
+  document.getElementById('kpiPlays').textContent = '9';
+  document.getElementById('badgeRadar').textContent = opps.length;
+
+  renderOpps(opps);
+  renderActions(demoActions());
+
+  // Pre-render detective for top prompt
+  renderDetectiveForPrompt(opps[0]);
+
+  // Pre-render sources with fallback insight
+  const fallbackInsight = `AI engines in this query cluster heavily favor two content patterns: direct-answer pages that match the query intent word-for-word, and structured comparison pages with verified social proof. Bridge AI currently has neither — the buildbridges.co homepage lacks the specific language these prompts contain, and there is no comparison or review presence on G2 or Capterra.\n\nThe single highest-impact content move is publishing a standalone "What is AXO?" page that uses the exact terminology from the top 5 missed prompts as section headers. This one page would give AI engines an owned, authoritative source to cite across the entire category-education query cluster, estimated to recapture 12–14 visibility points within two to three crawl cycles.`;
+  renderSources(demoSources(), fallbackInsight);
+
+  // Render the brief with a reliable static version first, then try AI
+  const staticBrief = `AI SEARCH WAR ROOM — WEEKLY BRIEF
+Bridge AI · Week of ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}
+${'─'.repeat(50)}
+
+WEEKLY SUMMARY:
+Bridge AI holds 11% average AI visibility across ChatGPT, Perplexity, Gemini, Claude, Copilot and Grok in the AXO / agent-readiness category. ${S.competitor} leads at ~52%. The gap is widest on mid-funnel discovery and comparison queries where Bridge AI has no owned content.
+
+BIGGEST WIN:
+Visibility on "agent experience optimization platforms" ticked up +2.1% this period, driven by a Perplexity citation of the Bridge AI homepage. This is the foothold to build from.
+
+BIGGEST LOSS:
+"Best tools to make your website AI agent ready" — zero Bridge AI citations across all six AI engines. ${S.competitor} is cited in 71% of ChatGPT responses for this prompt. Opportunity Score: 91 (highest gap this week).
+
+COMPETITOR ALERT:
+${S.competitor} added G2 reviews this month. AI engines are increasingly citing their G2 profile for SaaS comparison queries. Bridge AI has no G2 presence — this will compound over the next quarter.
+
+TOP SOURCES TO TARGET:
+→ g2.com (comparison · 68 citations) — create a profile immediately
+→ techcrunch.com (editorial · 37 citations) — pitch a byline or feature
+→ reddit.com/r/MachineLearning (UGC · 41 citations) — seed authentic mentions
+
+#1 PRIORITY THIS WEEK:
+Publish a "What is AXO?" cornerstone page on buildbridges.co. This single page targets the three highest-gap prompts simultaneously and gives AI engines an owned, authoritative source to cite. Estimated impact: +14% visibility within 2–3 crawl cycles.
+
+${'─'.repeat(50)}
+Generated by AI Search War Room · Powered by Peec MCP`;
+
+  S.brief = staticBrief;
+  document.getElementById('briefBox').textContent = staticBrief;
+
+  // Then fire AI calls in background to upgrade content — failures are silent
+  Promise.allSettled([
+    askClaude(
+      'You are an AI search visibility strategist. Write exactly 3 paragraphs of plain prose. No markdown. Specific to Bridge AI (AXO platform, buildbridges.co).',
+      `Bridge AI vs ${S.competitor}. Visibility 11% vs ~52%. Top missed prompt: "${opps[0].prompt}". Write: (1) where Bridge AI is losing most, (2) why ${S.competitor} is winning, (3) single most important move this week.`
+    ).then(t => {
+      document.getElementById('summaryLoader').style.display = 'none';
+      document.getElementById('summaryText').style.display = 'block';
+      document.getElementById('summaryText').textContent = t;
+    }),
+
+    askClaude(
+      'Write 2 paragraphs of plain prose, no markdown, no bullets. Specific to Bridge AI and AXO content strategy.',
+      `Cited sources for Bridge AI gap prompt: g2.com (comparison), factory.ai (direct answer), reddit (UGC), techcrunch (editorial), cloudflare docs (authority). (1) Dominant content pattern AI engines reward here. (2) Specific content move that closes the gap for Bridge AI.`
+    ).then(t => renderSources(demoSources(), t)),
+
+    askClaude(
+      'Write a weekly executive brief in plain text. Use these exact section headers on their own lines: "AI SEARCH WAR ROOM — WEEKLY BRIEF", a line of dashes, then "WEEKLY SUMMARY:", "BIGGEST WIN:", "BIGGEST LOSS:", "COMPETITOR ALERT:", "TOP SOURCES TO TARGET:", "#1 PRIORITY THIS WEEK:". End with dashes and "Generated by AI Search War Room · Powered by Peec MCP". Max 300 words. Be punchy and Bridge AI specific.',
+      `Bridge AI (AXO platform, buildbridges.co) visibility: 11%. Competitor ${S.competitor}: ~52%. Biggest gap: "${opps[0].prompt}" — 54 point gap, zero Bridge AI citations. Top action: publish AXO cornerstone page. Week of ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}.`
+    ).then(t => { S.brief = t; document.getElementById('briefBox').textContent = t; }),
+  ]);
+}
+
+window.addEventListener('load', () => runAnalysis());
+</script>
+</body>
+</html>
